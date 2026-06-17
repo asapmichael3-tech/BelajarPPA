@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  AUTHOR
+  MODERATOR
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  REJECTED
+}
+
+enum EditionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum NotificationType {
+  COMMENT
+  PUBLISH
+  NEWSLETTER
+  SYSTEM
+}
+
+model User {
+  id                 String           @id @default(cuid())
+  name               String
+  email              String           @unique
+  passwordHash       String
+  avatar             String?
+  bio                String?
+  role               Role             @default(USER)
+  emailVerifiedAt    DateTime?
+  refreshTokenHash   String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  articles           Article[]        @relation("AuthorArticles")
+  comments           Comment[]
+  bookmarks          Bookmark[]
+  likes              Like[]
+  following          Follow[]         @relation("Follower")
+  followers          Follow[]         @relation("Following")
+  notifications      Notification[]
+  reports            Report[]         @relation("ReporterReports")
+  moderatedReports   Report[]         @relation("ModeratorReports")
+  activityLogs       ActivityLog[]
+  analytics          AnalyticsEvent[]
+  authoredEditions   EditionAuthor[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  articles    Article[]
+  editions    Edition[]
+}
+
+model Magazine {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  editions    Edition[]
+}
+
+model Edition {
+  id               String          @id @default(cuid())
+  magazineId       String
+  title            String
+  slug             String          @unique
+  description      String
+  coverImage       String
+  pdfUrl           String
+  releaseDate      DateTime
+  status           EditionStatus   @default(DRAFT)
+  tags             String[]
+  viewCount        Int             @default(0)
+  downloadCount    Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  categoryId       String
+  magazine         Magazine        @relation(fields: [magazineId], references: [id], onDelete: Cascade)
+  category         Category        @relation(fields: [categoryId], references: [id])
+  articles         Article[]
+  authors          EditionAuthor[]
+  analytics        AnalyticsEvent[]
+}
+
+model EditionAuthor {
+  id        String   @id @default(cuid())
+  editionId String
+  userId    String
+  edition   Edition  @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([editionId, userId])
+}
+
+model Article {
+  id                String           @id @default(cuid())
+  title             String
+  slug              String           @unique
+  excerpt           String
+  content           String           @db.Text
+  thumbnail         String
+  readingTime       Int
+  seoTitle          String
+  seoDescription    String
+  featured          Boolean          @default(false)
+  status            ArticleStatus    @default(DRAFT)
+  viewCount         Int              @default(0)
+  publishedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  categoryId        String
+  authorId          String
+  magazineEditionId String?
+  tags              String[]
+  category          Category         @relation(fields: [categoryId], references: [id])
+  author            User             @relation("AuthorArticles", fields: [authorId], references: [id])
+  magazineEdition   Edition?         @relation(fields: [magazineEditionId], references: [id])
+  comments          Comment[]
+  bookmarks         Bookmark[]
+  likes             Like[]
+  reports           Report[]
+  analytics         AnalyticsEvent[]
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  articleId  String
+  authorId   String
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id            String   @id @default(cuid())
+  articleId      String
+  reporterId     String
+  moderatorId    String?
+  reason         String
+  resolvedAt     DateTime?
+  createdAt      DateTime @default(now())
+  article        Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  reporter       User      @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  moderator      User?     @relation("ModeratorReports", fields: [moderatorId], references: [id])
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  type       String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  articleId  String?
+  editionId  String?
+  userId     String?
+  article    Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  edition    Edition? @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  actorId      String
+  action       String
+  entityType   String
+  entityId     String
+  description  String
+  createdAt    DateTime @default(now())
+  actor        User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}

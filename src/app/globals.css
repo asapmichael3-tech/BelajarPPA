@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 170 46% 97%;
+  --foreground: 188 46% 10%;
+  --card: 0 0% 100%;
+  --border: 176 28% 84%;
+  --muted: 172 30% 91%;
+  --primary: 174 72% 38%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 160 65% 42%;
+  --accent-foreground: 0 0% 100%;
+}
+
+.dark {
+  --background: 188 42% 8%;
+  --foreground: 170 28% 96%;
+  --card: 187 35% 12%;
+  --border: 180 24% 22%;
+  --muted: 184 32% 16%;
+  --primary: 174 78% 50%;
+  --primary-foreground: 188 42% 8%;
+  --accent: 160 72% 48%;
+  --accent-foreground: 188 42% 8%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+  background-image: linear-gradient(to bottom, rgba(236, 253, 245, 0.9), rgba(240, 253, 250, 0.75), rgba(255, 255, 255, 0.92));
+}
+
+.dark body {
+  background-image: linear-gradient(to bottom, rgba(8, 47, 52, 1), rgba(2, 44, 34, 1));
+}
+
+.prose-magazine {
+  @apply leading-8 text-base md:text-lg;
+}
+
+.glass-panel {
+  @apply border border-white/25 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60;
+}
